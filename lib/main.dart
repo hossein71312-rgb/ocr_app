@@ -49,14 +49,14 @@ class _HomePageState extends State<HomePage> {
   Future<void> _loadApiKey() async {
     final prefs = await SharedPreferences.getInstance();
     setState(() {
-      _apiKey = prefs.getString('vision_api_key') ?? '';
+      _apiKey = prefs.getString('gemini_api_key') ?? '';
       _apiKeyController.text = _apiKey;
     });
   }
 
   Future<void> _saveApiKey(String key) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('vision_api_key', key);
+    await prefs.setString('gemini_api_key', key);
     setState(() => _apiKey = key);
   }
 
@@ -104,17 +104,19 @@ class _HomePageState extends State<HomePage> {
     try {
       final base64Image = base64Encode(bytes);
       final url = Uri.parse(
-          'https://vision.googleapis.com/v1/images:annotate?key=$_apiKey');
+          'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=$_apiKey');
       final body = jsonEncode({
-        "requests": [
+        "contents": [
           {
-            "image": {"content": base64Image},
-            "features": [
-              {"type": "DOCUMENT_TEXT_DETECTION"}
-            ],
-            "imageContext": {
-              "languageHints": ["fa"]
-            }
+            "parts": [
+              {
+                "text":
+                    "متن نوشته‌شده داخل این عکس رو دقیق استخراج کن، مخصوصاً اگه دست‌خط فارسیه. فقط خودِ متن رو برگردون، بدون هیچ توضیح یا مقدمه اضافه."
+              },
+              {
+                "inline_data": {"mime_type": "image/jpeg", "data": base64Image}
+              }
+            ]
           }
         ]
       });
@@ -127,7 +129,7 @@ class _HomePageState extends State<HomePage> {
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
-        final text = data['responses']?[0]?['fullTextAnnotation']?['text'];
+        final text = data['candidates']?[0]?['content']?['parts']?[0]?['text'];
         setState(() {
           _resultText = text ?? 'متنی پیدا نشد';
         });
@@ -161,7 +163,7 @@ class _HomePageState extends State<HomePage> {
               TextField(
                 controller: _apiKeyController,
                 decoration: const InputDecoration(
-                  labelText: 'کلید Google Vision API',
+                  labelText: 'کلید Gemini API',
                   border: OutlineInputBorder(),
                 ),
                 obscureText: true,
